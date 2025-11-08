@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "../../db";
+import { generarEmbeddingLibro } from "../../utils/generar-embedding-libro";
 
 // =======================
 // Esquema de validación
@@ -223,6 +224,10 @@ export async function updateBook(
     `;
       }
     }
+
+    // 4️⃣ 🔥 Regenerar embedding si cambia título o descripción
+    const textoEmbedding = `${data.titulo}. ${data.descripcion ?? ""}`;
+    generarEmbeddingLibro(data.id, textoEmbedding).catch(console.error);
   } catch (error: any) {
     console.error("❌ Error al actualizar libro:", error);
     const errors: Record<string, string[]> = {};

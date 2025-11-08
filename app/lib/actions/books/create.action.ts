@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sql } from "../../db";
+import { generarEmbeddingLibro } from "../../utils/generar-embedding-libro";
 
 const FormSchema = z.object({
   facultad_id: z.string().min(1, { message: "Seleccione una facultad." }),
@@ -150,12 +151,17 @@ export async function createBook(prevState: State, formData: FormData) {
 
         // Relacionar con libro, evitando duplicados
         await sql/*sql*/ `
-      INSERT INTO libros_palabras_clave (libro_id, palabra_id)
-      VALUES (${libroId}, ${palabraId})
-      ON CONFLICT DO NOTHING
-    `;
+        INSERT INTO libros_palabras_clave (libro_id, palabra_id)
+        VALUES (${libroId}, ${palabraId})
+        ON CONFLICT DO NOTHING
+      `;
       }
     }
+
+    // 4️⃣ 🔥 Generar y guardar embedding del libro
+    const textoEmbedding = `${titulo}. ${descripcion ?? ""}`;
+    const res = await generarEmbeddingLibro(libroId, textoEmbedding);
+    console.log("✅ Embedding generado y guardado:", res);
   } catch (error: any) {
     console.error("❌ Error al crear libro:", error);
 

@@ -20,6 +20,8 @@ import { sql } from "../lib/db";
    CREACIÓN DE TABLAS
 =========================== */
 async function createTables() {
+  await sql`CREATE EXTENSION IF NOT EXISTS "vector"`;
+
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
 
   // FACULTADES
@@ -84,6 +86,7 @@ async function createTables() {
     carrera_id INT REFERENCES carreras(id) ON DELETE CASCADE,
     especialidad_id INT REFERENCES especialidades(id) ON DELETE CASCADE,
     video_urls TEXT[],
+    embedding vector(1536), -- 👈 NUEVA COLUMNA
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
   );
@@ -96,6 +99,13 @@ async function createTables() {
     especialidad_id INT REFERENCES especialidades(id) ON DELETE CASCADE,
     PRIMARY KEY (libro_id, especialidad_id)
   );
+`;
+
+  await sql`
+  CREATE INDEX IF NOT EXISTS libros_embedding_idx
+  ON libros
+  USING ivfflat (embedding vector_l2_ops)
+  WITH (lists = 100);
 `;
 
   // TABLA PALABRAS CLAVE
